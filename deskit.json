@@ -10,7 +10,7 @@
     "en": "Evaluate arithmetic, functions, constants, and equality checks.",
     "zh-CN": "计算四则运算、函数、常数，并判断等式是否相等。"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "DesKit",
   "icon": "lucide:calculator",
   "engines": {
