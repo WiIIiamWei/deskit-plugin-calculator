@@ -1,0 +1,49 @@
+{
+  "$schema": "./schema/deskit-manifest.schema.json",
+  "id": "com.deskit.calculator",
+  "name": "calculator",
+  "displayName": {
+    "en": "Calculator",
+    "zh-CN": "计算器"
+  },
+  "description": {
+    "en": "Evaluate arithmetic, functions, constants, and equality checks.",
+    "zh-CN": "计算四则运算、函数、常数，并判断等式是否相等。"
+  },
+  "version": "0.1.0",
+  "author": "DesKit",
+  "icon": "lucide:calculator",
+  "engines": {
+    "deskit": "^0.2.0"
+  },
+  "main": "dist/index.js",
+  "contributes": {
+    "commands": [
+      {
+        "id": "calculator.evaluate",
+        "title": {
+          "en": "Calculator",
+          "zh-CN": "计算器"
+        },
+        "subtitle": {
+          "en": "Arithmetic, functions, constants, and equality checks",
+          "zh-CN": "四则运算、函数、常数和等式判断"
+        },
+        "keywords": [
+          "calculator",
+          "calc",
+          "math",
+          "evaluate",
+          "equation",
+          "计算器",
+          "计算",
+          "数学",
+          "等式"
+        ],
+        "icon": "lucide:calculator",
+        "mode": "view"
+      }
+    ]
+  },
+  "permissions": []
+}

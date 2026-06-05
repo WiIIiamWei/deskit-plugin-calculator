@@ -1,0 +1,39 @@
+# DesKit Calculator Plugin
+
+Calculator is a DesKit plugin for evaluating common mathematical expressions from a text field.
+
+## Features
+
+- Standard arithmetic: `+`, `-`, `*`, `/`, `×`, `÷`
+- Parentheses and exponentiation: `(1 + 2)^3`, `2**10`
+- Constants: `pi`, `π`, `e`
+- Trigonometry in radians: `sin`, `cos`, `tan`
+- Inverse trigonometry: `asin`, `acos`, `atan`, `arcsin`, `arccos`, `arctan`
+- Roots and powers: `sqrt(16)`, `2^8`
+- Factorial and absolute value: `5!`, `abs(-3)`
+- Logarithms: `ln(e)`, `log(100)`, `log10(100)`
+- Equality checks: `2 + 2 = 4` returns `true`
+
+The parser is implemented directly and does not use `eval` or `Function`.
+Incomplete expressions such as `sin(` or `2 +` keep the input form visible instead of showing an error.
+
+## Examples
+
+```text
+1 + 2 * 3
+(1 + 2)^3
+sin(pi / 2) + sqrt(16)
+abs(-3) + 5!
+ln(e^2)
+2 + 2 = 4
+```
+
+## Development
+
+```bash
+npm install
+npm run check
+npm run pack
+```
+
+The packaged plugin is written to `release/` as a `.deskit` archive.
