@@ -9,7 +9,8 @@ Calculator is a DesKit plugin for evaluating common mathematical expressions liv
 - Standard arithmetic: `+`, `-`, `*`, `/`, `×`, `÷`.
 - Parentheses and exponentiation: `(1 + 2)^3`, `2**10`.
 - Constants: `pi`, `π`, `e`.
-- Trigonometry in radians: `sin`, `cos`, `tan`.
+- Trigonometry in radians by default, with angle suffixes: `sin(pi / 2)`, `sin(30deg)`, `sin(30°)`, `sin(0.5rad)`.
+- Standalone angle conversion: `30deg` returns radians, `0.5rad` returns degrees.
 - Inverse trigonometry: `asin`, `acos`, `atan`, `arcsin`, `arccos`, `arctan`.
 - Roots and powers: `sqrt(16)`, `2^8`.
 - Factorial and absolute value: `5!`, `abs(-3)`.
@@ -25,6 +26,8 @@ Invalid or incomplete expressions render an error row instead of requiring a sep
 1 + 2 * 3
 (1 + 2)^3
 sin(pi / 2) + sqrt(16)
+sin(30deg)
+30deg
 abs(-3) + 5!
 ln(e^2)
 2 + 2 = 4

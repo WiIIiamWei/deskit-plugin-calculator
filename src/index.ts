@@ -37,7 +37,7 @@ function makeView(rawInput: string, ctx: PluginContext): ListView {
   const expression = rawInput.trim()
   return {
     type: "list",
-    searchPlaceholder: t(locale, "Type an expression, e.g. sin(pi / 2) + sqrt(16)", "输入表达式，例如 sin(pi / 2) + sqrt(16)"),
+    searchPlaceholder: t(locale, "Type an expression, e.g. sin(30deg) + sqrt(16)", "输入表达式，例如 sin(30deg) + sqrt(16)"),
     emptyText: t(locale, "Type an expression to calculate", "输入表达式进行计算"),
     sections: [
       {
@@ -82,7 +82,12 @@ function resultItems(expression: string, locale: Locale): ListItem[] {
 }
 
 function resultItem(expression: string, result: EvaluationSuccess, locale: Locale): ListItem {
-  const value = result.value.kind === "boolean" ? String(result.value.value) : formatNumber(result.value.value)
+  const value =
+    result.value.kind === "number"
+      ? formatNumber(result.value.value)
+      : result.value.kind === "boolean"
+        ? String(result.value.value)
+        : result.value.value
   const title = result.value.kind === "boolean" ? booleanLabel(result.value.value, locale) : value
   const subtitle =
     result.value.kind === "boolean"
@@ -93,7 +98,12 @@ function resultItem(expression: string, result: EvaluationSuccess, locale: Local
     id: "result",
     title,
     subtitle,
-    icon: result.value.kind === "boolean" ? "lucide:badge-check" : "lucide:calculator",
+    icon:
+      result.value.kind === "boolean"
+        ? "lucide:badge-check"
+        : result.value.kind === "text"
+          ? "lucide:rotate-cw"
+          : "lucide:calculator",
     actions: [
       {
         type: "copy",
@@ -105,7 +115,7 @@ function resultItem(expression: string, result: EvaluationSuccess, locale: Local
 }
 
 function exampleItems(locale: Locale): ListItem[] {
-  return ["1 + 2 * 3", "sin(pi / 2) + sqrt(16)", "abs(-3) + 5!", "ln(e^2)", "2 + 2 = 4"].map(
+  return ["1 + 2 * 3", "sin(30deg) + sqrt(16)", "30deg", "abs(-3) + 5!", "ln(e^2)", "2 + 2 = 4"].map(
     (expression) => ({
       id: `example:${expression}`,
       title: expression,
@@ -136,6 +146,20 @@ function evaluateInput(input: string): EvaluationResult {
       value: {
         kind: "boolean",
         value: almostEqual(left.value.value, right.value.value),
+      },
+    }
+  }
+
+  const angleConversion = parseStandaloneAngle(input)
+  if (angleConversion) {
+    return {
+      kind: "success",
+      value: {
+        kind: "text",
+        value:
+          angleConversion.unit === "rad"
+            ? `${formatNumber(toDegrees(angleConversion.value))}°`
+            : `${formatNumber(toRadians(angleConversion.value))} rad`,
       },
     }
   }
@@ -274,6 +298,20 @@ class Parser {
     if (raw === ".") throw this.createError("Expected digits after decimal point", true)
     const value = Number(raw)
     if (!Number.isFinite(value)) throw this.createError(`Invalid number "${raw}"`)
+    return this.parseAngleUnit(value)
+  }
+
+  private parseAngleUnit(value: number): number {
+    this.skipWhitespace()
+    if (this.consume("°")) return toRadians(value)
+
+    const unitStart = this.index
+    const unit = this.parseIdentifierName().toLowerCase()
+    if (unit === "deg") return toRadians(value)
+    if (unit === "rad") return value
+    if (unit) {
+      this.index = unitStart
+    }
     return value
   }
 
@@ -403,6 +441,25 @@ function almostEqual(left: number, right: number): boolean {
   return Math.abs(left - right) <= EQUALITY_TOLERANCE * scale
 }
 
+function parseStandaloneAngle(input: string): StandaloneAngle | null {
+  const match = input
+    .trim()
+    .match(/^([+-]?(?:\d[\d_]*(?:\.\d[\d_]*)?|\.\d[\d_]*)(?:e[+-]?\d[\d_]*)?)\s*(deg|rad|°)$/i)
+  if (!match) return null
+
+  const value = Number(match[1].replace(/_/g, ""))
+  if (!Number.isFinite(value)) return null
+  const unit = match[2].toLowerCase() === "rad" ? "rad" : "deg"
+  return { value, unit }
+}
+
+function toRadians(value: number): number {
+  return (value * Math.PI) / 180
+}
+
+function toDegrees(value: number): number {
+  return (value * 180) / Math.PI
+}
 
 function formatNumber(value: number): string {
   if (Object.is(value, -0)) return "0"
@@ -417,8 +474,8 @@ function error(message: string, incomplete = false): EvaluationError {
 function usageHint(locale: Locale): string {
   return t(
     locale,
-    "Supports +, -, *, /, ^, parentheses, sin/cos/tan, asin/acos/atan, pi, e, sqrt, abs, !, ln, log. Use = to compare both sides.",
-    "支持 +、-、*、/、^、括号、sin/cos/tan、asin/acos/atan、pi、e、sqrt、abs、!、ln、log。使用 = 判断等式。"
+    "Supports +, -, *, /, ^, parentheses, sin/cos/tan, asin/acos/atan, pi, e, deg/rad, sqrt, abs, !, ln, log. Use = to compare both sides.",
+    "支持 +、-、*、/、^、括号、sin/cos/tan、asin/acos/atan、pi、e、deg/rad、sqrt、abs、!、ln、log。使用 = 判断等式。"
   )
 }
 
@@ -439,7 +496,7 @@ type EvaluationResult = EvaluationSuccess | EvaluationError
 type NumericEvaluationResult = NumericEvaluationSuccess | EvaluationError
 type EqualitySplit = { kind: "expression" } | { kind: "equality"; left: string; right: string } | EvaluationError
 
-type EvaluationSuccess = NumericEvaluationSuccess | BooleanEvaluationSuccess
+type EvaluationSuccess = NumericEvaluationSuccess | BooleanEvaluationSuccess | TextEvaluationSuccess
 
 interface NumericEvaluationSuccess {
   kind: "success"
@@ -451,10 +508,20 @@ interface BooleanEvaluationSuccess {
   value: { kind: "boolean"; value: boolean }
 }
 
+interface TextEvaluationSuccess {
+  kind: "success"
+  value: { kind: "text"; value: string }
+}
+
 interface EvaluationError {
   kind: "error"
   message: string
   incomplete: boolean
+}
+
+interface StandaloneAngle {
+  value: number
+  unit: "deg" | "rad"
 }
 
 export = plugin
