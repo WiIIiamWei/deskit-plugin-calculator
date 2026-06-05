@@ -1,21 +1,23 @@
 # DesKit Calculator Plugin
 
-Calculator is a DesKit plugin for evaluating common mathematical expressions from a text field.
+Calculator is a DesKit plugin for evaluating common mathematical expressions live from the launcher input.
 
 ## Features
 
-- Standard arithmetic: `+`, `-`, `*`, `/`, `×`, `÷`
-- Parentheses and exponentiation: `(1 + 2)^3`, `2**10`
-- Constants: `pi`, `π`, `e`
-- Trigonometry in radians: `sin`, `cos`, `tan`
-- Inverse trigonometry: `asin`, `acos`, `atan`, `arcsin`, `arccos`, `arctan`
-- Roots and powers: `sqrt(16)`, `2^8`
-- Factorial and absolute value: `5!`, `abs(-3)`
-- Logarithms: `ln(e)`, `log(100)`, `log10(100)`
-- Equality checks: `2 + 2 = 4` returns `true`
+- Live results while typing; no submit button is required.
+- Copyable calculation results.
+- Standard arithmetic: `+`, `-`, `*`, `/`, `×`, `÷`.
+- Parentheses and exponentiation: `(1 + 2)^3`, `2**10`.
+- Constants: `pi`, `π`, `e`.
+- Trigonometry in radians: `sin`, `cos`, `tan`.
+- Inverse trigonometry: `asin`, `acos`, `atan`, `arcsin`, `arccos`, `arctan`.
+- Roots and powers: `sqrt(16)`, `2^8`.
+- Factorial and absolute value: `5!`, `abs(-3)`.
+- Logarithms: `ln(e)`, `log(100)`, `log10(100)`.
+- Equality checks: `2 + 2 = 4` returns `true`.
 
 The parser is implemented directly and does not use `eval` or `Function`.
-Incomplete expressions such as `sin(` or `2 +` keep the input form visible instead of showing an error.
+Invalid or incomplete expressions render an error row instead of requiring a separate calculate action.
 
 ## Examples
 

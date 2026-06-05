@@ -26,13 +26,18 @@ for (const [input, expected] of cases) {
   const view = command.run({ commandId: "calculator.evaluate", initialQuery: input }, ctx)
   const actual = view.sections?.[0]?.items?.[0]?.title
   if (actual !== expected) throw new Error(`${input} expected ${expected}, got ${actual}`)
+  const copyValue = view.sections?.[0]?.items?.[0]?.actions?.[0]?.value
+  if (copyValue !== expected) throw new Error(`${input} copy expected ${expected}, got ${copyValue}`)
 }
 
 const incomplete = command.run({ commandId: "calculator.evaluate", initialQuery: "sin(" }, ctx)
-if (incomplete.type !== "form") throw new Error("Incomplete expressions should keep the form visible")
+const incompleteItem = incomplete.sections?.[0]?.items?.[0]
+if (incomplete.type !== "list") throw new Error("Calculator should always render a live list")
+if (incompleteItem?.id !== "error") throw new Error("Incomplete expressions should render an error row")
+if (incompleteItem.actions.length !== 0) throw new Error("Error rows should not be copyable")
 
-const submitted = command.onAction("submit", { expression: "sqrt(9)" }, ctx)
-const submittedTitle = submitted.sections?.[0]?.items?.[0]?.title
-if (submittedTitle !== "3") throw new Error(`submit expected 3, got ${submittedTitle}`)
+const changed = command.onSearchChange("sqrt(9)", ctx)
+const changedTitle = changed.sections?.[0]?.items?.[0]?.title
+if (changedTitle !== "3") throw new Error(`onSearchChange expected 3, got ${changedTitle}`)
 
 console.log("✓ calculator smoke tests passed")

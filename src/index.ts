@@ -1,7 +1,6 @@
-import type { FormView, ListView, PluginContext, PluginModule, View } from "@deskit/plugin-sdk"
+import type { ListItem, ListView, PluginContext, PluginModule } from "@deskit/plugin-sdk"
 
 const COMMAND_ID = "calculator.evaluate"
-const EXPRESSION_FIELD_ID = "expression"
 const EQUALITY_TOLERANCE = 1e-10
 const FUNCTION_NAMES = [
   "sin",
@@ -29,46 +28,60 @@ const plugin: PluginModule = {
       onSearchChange(text, ctx) {
         return makeView(text, ctx)
       },
-      onAction(actionId, payload, ctx) {
-        if (actionId !== "submit") return undefined
-        return makeView(submittedExpression(payload), ctx)
-      },
     },
   },
 }
 
-function makeView(rawInput: string, ctx: PluginContext): View {
+function makeView(rawInput: string, ctx: PluginContext): ListView {
   const locale = normalizeLocale(ctx.locale)
   const expression = rawInput.trim()
-  const result = expression ? evaluateInput(expression) : null
-
-  if (!result) return calculatorForm(expression, locale, usageHint(locale))
-  if (result.kind === "error") {
-    return calculatorForm(expression, locale, result.incomplete ? usageHint(locale) : result.message)
-  }
-
-  return resultView(expression, result, locale)
-}
-
-function calculatorForm(expression: string, locale: Locale, hint: string): FormView {
   return {
-    type: "form",
-    fields: [
+    type: "list",
+    searchPlaceholder: t(locale, "Type an expression, e.g. sin(pi / 2) + sqrt(16)", "输入表达式，例如 sin(pi / 2) + sqrt(16)"),
+    emptyText: t(locale, "Type an expression to calculate", "输入表达式进行计算"),
+    sections: [
       {
-        id: EXPRESSION_FIELD_ID,
-        type: "text",
-        label: t(locale, "Expression", "表达式"),
-        placeholder: "sin(pi / 2) + sqrt(16)",
-        description: hint,
-        default: expression,
+        title: t(locale, "Result", "结果"),
+        items: resultItems(expression, locale),
+      },
+      {
+        title: t(locale, "Examples", "示例"),
+        items: exampleItems(locale),
       },
     ],
-    submitLabel: t(locale, "Calculate", "计算"),
-    actions: [{ type: "submit", label: t(locale, "Calculate", "计算") }],
   }
 }
 
-function resultView(expression: string, result: EvaluationSuccess, locale: Locale): ListView {
+function resultItems(expression: string, locale: Locale): ListItem[] {
+  if (!expression) {
+    return [
+      {
+        id: "usage",
+        title: t(locale, "Type an expression to calculate", "输入表达式进行计算"),
+        subtitle: usageHint(locale),
+        icon: "lucide:calculator",
+        actions: [],
+      },
+    ]
+  }
+
+  const result = evaluateInput(expression)
+  if (result.kind === "error") {
+    return [
+      {
+        id: "error",
+        title: t(locale, "Invalid expression", "表达式无效"),
+        subtitle: result.message,
+        icon: result.incomplete ? "lucide:loader" : "lucide:alert-circle",
+        actions: [],
+      },
+    ]
+  }
+
+  return [resultItem(expression, result, locale)]
+}
+
+function resultItem(expression: string, result: EvaluationSuccess, locale: Locale): ListItem {
   const value = result.value.kind === "boolean" ? String(result.value.value) : formatNumber(result.value.value)
   const title = result.value.kind === "boolean" ? booleanLabel(result.value.value, locale) : value
   const subtitle =
@@ -77,47 +90,36 @@ function resultView(expression: string, result: EvaluationSuccess, locale: Local
       : expression
 
   return {
-    type: "list",
-    searchPlaceholder: t(locale, "Type an expression…", "输入表达式…"),
-    sections: [
+    id: "result",
+    title,
+    subtitle,
+    icon: result.value.kind === "boolean" ? "lucide:badge-check" : "lucide:calculator",
+    actions: [
       {
-        title: t(locale, "Result", "结果"),
-        items: [
-          {
-            id: "result",
-            title,
-            subtitle,
-            icon: result.value.kind === "boolean" ? "lucide:badge-check" : "lucide:calculator",
-            actions: [
-              {
-                type: "copy",
-                label: t(locale, "Copy result", "复制结果"),
-                value,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        title: t(locale, "Input", "输入"),
-        items: [
-          {
-            id: "expression",
-            title: expression,
-            subtitle: t(locale, "Copy the expression", "复制表达式"),
-            icon: "lucide:pencil",
-            actions: [
-              {
-                type: "copy",
-                label: t(locale, "Copy expression", "复制表达式"),
-                value: expression,
-              },
-            ],
-          },
-        ],
+        type: "copy",
+        label: t(locale, "Copy result", "复制结果"),
+        value,
       },
     ],
   }
+}
+
+function exampleItems(locale: Locale): ListItem[] {
+  return ["1 + 2 * 3", "sin(pi / 2) + sqrt(16)", "abs(-3) + 5!", "ln(e^2)", "2 + 2 = 4"].map(
+    (expression) => ({
+      id: `example:${expression}`,
+      title: expression,
+      subtitle: t(locale, "Copy this example", "复制这个示例"),
+      icon: "lucide:square-function",
+      actions: [
+        {
+          type: "copy",
+          label: t(locale, "Copy", "复制"),
+          value: expression,
+        },
+      ],
+    })
+  )
 }
 
 function evaluateInput(input: string): EvaluationResult {
@@ -401,11 +403,6 @@ function almostEqual(left: number, right: number): boolean {
   return Math.abs(left - right) <= EQUALITY_TOLERANCE * scale
 }
 
-function submittedExpression(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return ""
-  const value = (payload as Record<string, unknown>)[EXPRESSION_FIELD_ID]
-  return typeof value === "string" ? value : ""
-}
 
 function formatNumber(value: number): string {
   if (Object.is(value, -0)) return "0"
@@ -461,5 +458,4 @@ interface EvaluationError {
 }
 
 export = plugin
-
 
